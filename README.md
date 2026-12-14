@@ -29,3 +29,4 @@ pip install -r requirements.txt
 2. Make small, frequent commits with clear messages (e.g. `Add Random Forest grid search`). Minimum 6 commits per member (Weeks 5–13).
 3. Open a pull request into `main`; at least one other member must review before merging.
 4. Every model must use `src.data_utils.split_data()` and `src.evaluation.evaluate_classifier()` so results are comparable.
+5. Re-running `notebooks/eda.ipynb` rewrites the 13 report figures in `notebooks/figures/eda/`. On another machine (different fonts or Python version) they can come out a few pixels different and show as modified in git. Don't commit them unless the figures actually changed: `git restore notebooks/figures/eda/`.
