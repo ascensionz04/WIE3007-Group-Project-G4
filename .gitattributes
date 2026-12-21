@@ -1,0 +1,4 @@
+# LLM cache files store prompt text inside quoted CSV fields, including line breaks.
+# Keep LF everywhere so the cached text (and its hash ID) is identical on every OS;
+# with Windows CRLF conversion the cache would no longer match the notebook.
+data/processed/llm_cache/*.csv text eol=lf
