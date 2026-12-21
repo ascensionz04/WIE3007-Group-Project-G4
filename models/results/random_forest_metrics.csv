@@ -1,0 +1,2 @@
+model,accuracy,f1,roc_auc
+Random Forest (tuned),0.783,0.66,0.854
