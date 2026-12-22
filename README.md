@@ -20,9 +20,17 @@ models/            one notebook/script per model
 ```
 
 ## Setup
+`requirements.txt` pins exact library versions, because some models (for example class-weighted forests) give different results on different scikit-learn versions. Install them in a virtual environment so everyone runs the same versions (Python 3.13 or 3.14):
+
 ```bash
-pip install -r requirements.txt
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt     # Windows
+.venv/bin/pip install -r requirements.txt         # macOS / Linux
 ```
+
+Then select the `.venv` kernel for each notebook (VS Code: **Select Kernel → Python Environments → .venv**). The `.venv/` folder is already ignored by git.
+
+`transformers` and `torch` make up most of the download. They are only needed to re-score the text in `notebooks/feature_engineering.ipynb`; every other notebook, and that one with its committed cache, runs without them.
 
 ## Workflow Rules
 1. Never commit directly to `main`. Create your own branch: `feature/<name>-<task>` (e.g. `feature/ali-random-forest`).
