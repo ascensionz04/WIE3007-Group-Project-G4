@@ -1,2 +1,2 @@
-model,accuracy,f1,roc_auc
-XGBoost (tuned),0.787,0.673,0.86
+model,accuracy,f1,roc_auc,cv_f1
+XGBoost (tuned),0.787,0.673,0.86,0.632
