@@ -1,11 +1,15 @@
-pandas
-numpy
-scipy
-scikit-learn>=1.7
-xgboost
-matplotlib
-seaborn
-shap
+# Exact versions so every member gets the same results (all notebooks were run with these on Python 3.14).
+# Change a version only as a team, then re-run every notebook so the results stay comparable.
+pandas==3.0.2
+numpy==2.4.4
+scipy==1.17.1
+scikit-learn==1.8.0
+xgboost==3.4.1
+matplotlib==3.11.0
+seaborn==0.13.2
+shap==0.54.1
 jupyter
-transformers
-torch
+
+# Only needed to re-score the text in notebooks/feature_engineering.ipynb; the committed cache works without them
+transformers==5.8.1
+torch==2.12.0
