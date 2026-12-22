@@ -1,2 +1,2 @@
 model,accuracy,f1,roc_auc
-MLP (tuned),0.8,0.681,0.876
+MLP (tuned),0.793,0.677,0.873
