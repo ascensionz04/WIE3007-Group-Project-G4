@@ -3,6 +3,7 @@
 **Course:** WIE3007 Data Mining (2026/2027 Semester 1)  
 **Contributor:** Member 2 — Tham Wing Shan  
 **Dataset:** `data/raw/sme_loan_applications_synthetic.csv`  
+**Processed dataset (for modelling):** `data/processed/dataset.csv`: the 20 raw columns plus 8 LLM/SLM and engineered features, documented in [Processed dataset](#processed-dataset-llmslm-and-engineered-features-member-3) below.  
 
 **Unit of observation:** One fictitious Malaysian SME loan application.  
 **Dataset size:** 1,500 records × 20 columns.  
@@ -71,8 +72,70 @@ There are **no post-loan repayment events, future customer reviews, realised def
 ## Handoff and limitations
 
 - **Member 1:** Use `default_within_12m` as the classification target, `debt_to_revenue_ratio` as the corrected numeric feature, and one shared train/test split for all models.
-- **Member 3:** Apply LLM/SLM sentiment, risk or segmentation extraction to `owner_statement` and `customer_feedback` **without revealing default labels**; store engineered features outside the raw CSV.
+- **Member 3:** Apply LLM/SLM sentiment, risk or segmentation extraction to `owner_statement` and `customer_feedback` **without revealing default labels**; store engineered features outside the raw CSV. *(Done: see [Processed dataset](#processed-dataset-llmslm-and-engineered-features-member-3).)*
 - **Member 4:** EDA and interpretation should explicitly describe all observed relationships as **simulated**.
 - **Member 2:** Logistic Regression is a later milestone; the current submission focuses on dataset simulation and documentation.
 
 **Limitations:** This is synthetic, simplified text and financial data. The generated textual patterns and outcome relationships reflect modelling assumptions, not real-world evidence. Variables may share synthetic causes and the class balance may be easier to model than a real loan portfolio. Disclose all GenAI assistance in the final report.
+
+## Processed dataset: LLM/SLM and engineered features (Member 3)
+
+**Contributor:** Member 3 — Tan Wei Ren  
+**Dataset:** `data/processed/dataset.csv`, produced by `notebooks/feature_engineering.ipynb`  
+**Dataset size:** 1,500 records × 28 columns: the 20 raw columns above, **unchanged and in the same order**, followed by the 8 new features below and then the target `default_within_12m` as the last column.  
+**Row order:** identical to the raw file, so `src.data_utils.split_data()` selects exactly the same 1,200 training and 300 test applications (checked in the notebook).
+
+### New fields
+
+| Field name | Type | Description | Values | Role |
+|---|---|---|---|---|
+| `owner_sentiment` | Float | FinBERT sentiment of the cleaned `owner_statement`: P(positive) − P(negative). | −0.95 to +0.94 | Predictor (continuous; scale for LR/MLP) |
+| `feedback_sentiment` | Float | FinBERT sentiment of the `customer_feedback` review text, with the `Customer review summary recorded YYYY-MM-DD:` prefix removed. Same formula. | −0.96 to +0.94 | Predictor (continuous; scale for LR/MLP) |
+| `owner_risk` | Integer, ordinal | Financial risk the LLM reads in the `owner_statement`. | 0 = Low, 1 = Medium, 2 = High | Predictor (ordinal: keep as 0/1/2) |
+| `feedback_risk` | Integer, ordinal | Financial or operational risk the LLM reads in the customer review text. | 0 = Low, 1 = Medium, 2 = High | Predictor (ordinal: keep as 0/1/2) |
+| `llm_segment` | Categorical string | Needs-based customer segment assigned by the LLM from the business profile and owner statement. | `Emerging` (111), `Growth-focused` (594), `Operations-focused` (743), `Debt-restructuring` (52) | Predictor (nominal: **one-hot encode** in the model pipeline) |
+| `cash_flow_to_debt` | Float | `monthly_net_cash_flow_myr` ÷ `existing_monthly_debt_payment_myr`, rounded to 4 decimals. A rough debt-service-coverage measure. The denominator is at least MYR 176, so it is always defined. | −1.02 to 27.73 (long right tail) | Predictor (continuous; signed log helps LR/MLP) |
+| `negative_cash_flow` | Binary integer | `1` if `monthly_net_cash_flow_myr` < 0, else `0`. | 0 / 1 (118 flagged) | Predictor |
+| `loss_making` | Binary integer | `1` if `profit_margin_pct` < 0, else `0`. | 0 / 1 (101 flagged) | Predictor |
+
+**Using the file in a model notebook:** keep dropping `application_id`, `application_date`, `owner_statement` and `customer_feedback` as before, and add `llm_segment` to the categorical columns that are one-hot encoded. All other new columns are already numeric.
+
+### How the features were produced
+
+| Feature(s) | Model / method | Settings |
+|---|---|---|
+| `owner_sentiment`, `feedback_sentiment` | **FinBERT** (`ProsusAI/finbert`, Hugging Face), a small language model (BERT-base, ~110M parameters) fine-tuned for financial sentiment. Run locally with `transformers` on CPU. | Inference only, no sampling: the same text always gives the same scores. Probabilities rounded to 4 decimals. |
+| `owner_risk`, `feedback_risk` | **Qwen2.5 7B Instruct** (`qwen2.5:7b`, Ollama digest `845dbda0ea48`), an open-weight LLM run locally with Ollama 0.40.25. Credit-analyst system prompt defining Low / Medium / High. | Temperature 0, seed 42; answer forced to a JSON schema allowing only the three labels plus a short reason. Prompt ID `628b8f57`. |
+| `llm_segment` | Same LLM, relationship-manager system prompt defining the four segments. Input: industry, years in business, employees, annual revenue, loan amount, term and purpose, and the cleaned owner statement. | Temperature 0, seed 42; JSON schema allowing only the four segments plus a short reason. Prompt ID `924f3383`. |
+| `cash_flow_to_debt`, `negative_cash_flow`, `loss_making` | Plain arithmetic on raw columns, as recommended by the EDA (`notebooks/eda.ipynb`, Section 9). | None. |
+
+The full prompts are in Sections 5 and 6 of the notebook. Each prompt ID is a hash of the prompt and schema, so it changes if a prompt is edited.
+
+**Text cleaning and deduplication.** Both text fields were Unicode- and whitespace-normalised (no changes were needed), and the review date was split off `customer_feedback`. Identical texts were then scored once: 1,382 unique owner statements and 181 unique review texts (1,563 in total) instead of 3,000. For segmentation, every profile is unique, so there are 1,500 prompts.
+
+### Cache files (`data/processed/llm_cache/`)
+
+Language-model outputs are cached so the notebook reruns in seconds without `torch`, `transformers` or Ollama. Each row is keyed by `text_id`, the first 12 hex characters of the SHA-1 hash of the exact text sent to the model.
+
+| File | Rows | Columns |
+|---|---|---|
+| `finbert_sentiment.csv` | 1,563 | `field`, `text_id`, `text`, `p_positive`, `p_negative`, `p_neutral`, `model` |
+| `llm_risk_category.csv` | 1,563 | `field`, `text_id`, `text`, `risk_category`, `reason`, `model`, `prompt_id` |
+| `llm_customer_segment.csv` | 1,500 | `text_id`, `text` (full profile prompt), `segment`, `reason`, `model`, `prompt_id` |
+
+The `reason` columns hold the LLM's one-line explanation. They are kept for checking and reporting only and are **not** model inputs. `.gitattributes` keeps these files' line endings as LF on every OS, because the segment prompts contain line breaks inside CSV fields.
+
+### Leakage controls
+
+- **The target is never shown to a language model.** Prompts contain only the text (sentiment, risk) or the business profile and text (segment). The segment prompt also leaves out credit score, repayment history, profit margin, cash flow and debt, so the segments describe the customer rather than repeat the credit assessment.
+- **Every feature is computed one row at a time with nothing fitted on the data.** No scaler, encoder, imputer or clustering model has seen the test rows; the ordinal and binary encodings are fixed rules. Scaling and one-hot encoding belong inside each model's pipeline, fitted after `split_data()`.
+- **All reviews predate their application** by 7–90 days (re-checked in the notebook).
+- **Signal checks use only the 1,200 training applications.**
+
+### Limitations
+
+- **The text features overlap with the numeric features.** The synthetic text was assembled from the same pre-application financial values, so the text features correlate with `credit_score` and `profit_margin_pct` (Spearman up to |0.66| for the risk category). Strong performance on their own does not mean they add information on top of the numeric columns; that has to be tested on the shared test set.
+- **LLM labels are not perfectly consistent.** Owner statements that share the same financial-condition sentence get the same risk category 82% of the time. Disagreements are always between neighbouring categories, never Low vs. High.
+- **LLM reasons are occasionally inaccurate.** For example, one reason mentions "delayed payments" that the review text does not contain.
+- **FinBERT was trained on financial news.** It labels much mild customer praise as neutral, so the continuous score is more informative than the label.
+- **Segment default rates differ (21–40%) but not significantly** (chi-square p = 0.16). Segments are mainly for business insight.
