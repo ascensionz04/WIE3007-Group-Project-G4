@@ -1,2 +1,2 @@
-model,accuracy,f1,roc_auc
-MLP (tuned),0.793,0.677,0.873
+model,accuracy,f1,roc_auc,cv_f1
+MLP (tuned),0.793,0.677,0.873,0.629
