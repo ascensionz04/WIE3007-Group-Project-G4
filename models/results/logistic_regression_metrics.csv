@@ -1,2 +1,2 @@
-model,accuracy,f1,roc_auc
-Logistic Regression (tuned),0.81,0.708,0.882
+model,accuracy,f1,roc_auc,cv_f1
+Logistic Regression (tuned),0.803,0.691,0.882,0.622
