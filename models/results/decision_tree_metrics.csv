@@ -1,2 +1,2 @@
-model,accuracy,f1,roc_auc
-Decision Tree (tuned),0.71,0.592,0.789
+model,accuracy,f1,roc_auc,cv_f1
+Decision Tree (tuned),0.71,0.592,0.789,0.618
