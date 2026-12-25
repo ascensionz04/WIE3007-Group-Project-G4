@@ -16,6 +16,7 @@ data/raw/                   simulated dataset: 1,500 SME loan applications, 20 c
 data/processed/             dataset.csv: raw columns + 8 engineered features (28 columns)
 data/processed/llm_cache/   saved FinBERT and LLM outputs, so notebooks run without the models
 docs/                       data dictionary
+scripts/                    the two scripts that generate the dataset
 notebooks/
   main.ipynb                project summary, model comparison and business insights
   eda.ipynb                 exploratory data analysis
@@ -41,6 +42,16 @@ python -m venv .venv
 Then select the `.venv` kernel for each notebook (VS Code: **Select Kernel → Python Environments → .venv**). The `.venv/` folder is already ignored by git.
 
 `transformers` and `torch` make up most of the download. They are only needed to re-score the text in `notebooks/feature_engineering.ipynb`; every other notebook, and that one with its committed cache, runs without them.
+
+## Regenerating the Dataset
+The dataset is already in `data/raw/`, so this step is optional. The two scripts rebuild it with a fixed seed. Run both, in this order:
+
+```bash
+python scripts/generate_sme_dataset.py
+python scripts/revise_member2_dataset.py
+```
+
+The first script overwrites the CSV with an earlier version of the text and column names, and the second turns it into the final dataset. On macOS or Linux, git may then show the CSV as modified because of line endings only; `git restore data/raw/` clears this.
 
 ## Running the Notebooks
 Start with `notebooks/main.ipynb` for the overall results. To reproduce everything, run the notebooks one at a time in this order:
