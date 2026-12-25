@@ -3,20 +3,30 @@
 AI-enhanced data mining on a simulated financial/business dataset: GenAI dataset simulation, LLM-based feature extraction, and predictive modelling (Decision Tree baseline + 4 models).
 
 ## Members and Roles
-| Member | Role | Model(s) |
-|---|---|---|
-| Member 1 | Repo lead, shared pipeline, model comparison | Decision Tree (baseline), XGBoost |
-| Member 2 | GenAI dataset simulation, data dictionary | Logistic Regression |
-| Member 3 | LLM/SLM feature extraction, preprocessing | Random Forest |
-| Member 4 | EDA, feature importance interpretation | Neural Network (MLP) |
+| Member | Name | Role | Model(s) |
+|---|---|---|---|
+| Member 1 | Yap Yu Hang | Repo lead, shared pipeline, model comparison | Decision Tree (baseline), XGBoost |
+| Member 2 | Tham Wing Shan | GenAI dataset simulation, data dictionary | Logistic Regression |
+| Member 3 | Tan Wei Ren | LLM/SLM feature extraction, preprocessing | Random Forest |
+| Member 4 | Chiam Huai Ren | EDA, feature importance interpretation | Neural Network (MLP) |
 
 ## Repository Structure
 ```
-data/raw/          simulated dataset (Member 2)
-data/processed/    feature-engineered dataset (Member 3)
-notebooks/         main.ipynb (shared notebook)
-src/               shared code: data loading, split, evaluation
-models/            one notebook/script per model
+data/raw/                   simulated dataset: 1,500 SME loan applications, 20 columns
+data/processed/             dataset.csv: raw columns + 8 engineered features (28 columns)
+data/processed/llm_cache/   saved FinBERT and LLM outputs, so notebooks run without the models
+docs/                       data dictionary
+notebooks/
+  main.ipynb                project summary, model comparison and business insights
+  eda.ipynb                 exploratory data analysis
+  feature_engineering.ipynb LLM/SLM and cash-flow features, writes data/processed/dataset.csv
+  shap_interpretation.ipynb SHAP feature importance and LLM interpretation
+notebooks/figures/          saved EDA and SHAP figures
+models/                     one notebook per model
+models/results/             test metrics of each tuned model, read by main.ipynb
+models/results/raw/         earlier metrics on the raw columns only
+src/                        shared code: data loading, split, evaluation
+requirements.txt            pinned library versions
 ```
 
 ## Setup
@@ -31,6 +41,17 @@ python -m venv .venv
 Then select the `.venv` kernel for each notebook (VS Code: **Select Kernel → Python Environments → .venv**). The `.venv/` folder is already ignored by git.
 
 `transformers` and `torch` make up most of the download. They are only needed to re-score the text in `notebooks/feature_engineering.ipynb`; every other notebook, and that one with its committed cache, runs without them.
+
+## Running the Notebooks
+Start with `notebooks/main.ipynb` for the overall results. To reproduce everything, run the notebooks one at a time in this order:
+
+1. `notebooks/feature_engineering.ipynb`
+2. `notebooks/eda.ipynb`
+3. the five notebooks in `models/`
+4. `notebooks/shap_interpretation.ipynb`
+5. `notebooks/main.ipynb`
+
+The saved results were produced on Windows. Tuned results, especially XGBoost, may differ slightly on other operating systems. `shap_interpretation.ipynb` stops if the saved XGBoost metrics do not match the model it rebuilds; `git restore models/results/` brings back the saved metrics.
 
 ## Workflow Rules
 1. Never commit directly to `main`. Create your own branch: `feature/<name>-<task>` (e.g. `feature/ali-random-forest`).
