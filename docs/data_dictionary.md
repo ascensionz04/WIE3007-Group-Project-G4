@@ -49,7 +49,20 @@
 **Example LLM-authored owner narrative fragment:** “Several invoices took longer to settle, making expense timing more important this quarter.”  
 **Example LLM-authored customer-review fragment:** “Several reviewers praise the staff but want more accurate delivery estimates.”
 
-**Reproducibility:** For a copy of this dataset, run `python scripts/revise_member2_dataset.py` from the repository root. It applies the same wording and date logic deterministically and is safe to rerun. The base numeric simulator's seed was `20261119` as well. No Python package or external API is required for the text revision.
+## Reproducibility
+
+To reproduce the final dataset used in this project, run the scripts below from the repository root in the following order:
+
+1. `python scripts/generate_sme_dataset.py`
+2. `python scripts/revise_member2_dataset.py`
+
+The first script generates the original seeded synthetic SME dataset.
+The second script revises the two text fields and renames
+`debt_service_ratio` to `debt_to_revenue_ratio` without changing the
+financial values, labels or row order.
+
+After running both scripts, the resulting CSV matches
+`data/raw/sme_loan_applications_synthetic.csv`.
 
 ## Pre-application timing and leakage controls
 

@@ -3,9 +3,17 @@
 Design and language templates were co-developed with GenAI; individual rows
 are procedurally sampled. No real borrower data or external API is used.
 
-Run from the repository root:
+To reproduce the final dataset, run both scripts in order from the
+repository root:
+
     python scripts/generate_sme_dataset.py
+    python scripts/revise_member2_dataset.py
+
+The first script generates the original dataset using seed 20261119.
+The second script updates the text fields and renames 'debt_service_ratio'
+to 'debt_to_revenue_ratio' without changing financial values or labels.
 """
+
 
 from __future__ import annotations
 
